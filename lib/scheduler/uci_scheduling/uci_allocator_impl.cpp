@@ -145,10 +145,9 @@ uci_allocator_impl::alloc_uci_harq_ue_helper(cell_resource_allocator&     res_al
 
   const bool has_pusch_grants = existing_pusch != slot_alloc.result.ul.puschs.end();
 
-  // [Implementation-defined] Skip allocation of UCI if any existing PUSCH grants.
-  if (has_pusch_grants) {
-    return {};
-  }
+  // Track A (aggressive k1): DO NOT block UCI allocation when a PUSCH grant already exists.
+  // Rationale: returning {} here can force the scheduler to skip low-k1 candidates, increasing latency.
+  // Keeping UCI allocation allowed lets the scheduler pick smaller k1; later stages may still multiplex UCI on PUSCH.
 
   const bool fallback_mode = fallback_dci_info != nullptr;
 
@@ -362,3 +361,4 @@ bool uci_allocator_impl::has_uci_harq_on_common_pucch_res(rnti_t rnti, slot_poin
 {
   return pucch_alloc.has_common_pucch_grant(rnti, sl_tx);
 }
+
