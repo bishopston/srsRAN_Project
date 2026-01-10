@@ -138,16 +138,14 @@ uci_allocator_impl::alloc_uci_harq_ue_helper(cell_resource_allocator&     res_al
 {
   cell_slot_resource_allocator& slot_alloc = res_alloc[k0 + k1 + res_alloc.cfg.ntn_cs_koffset];
 
-  // Get existing PUSCH grant, if any, for a given UE's RNTI.
-  auto&          puschs         = slot_alloc.result.ul.puschs;
-  ul_sched_info* existing_pusch = std::find_if(
-      puschs.begin(), puschs.end(), [crnti](ul_sched_info& pusch) { return pusch.pusch_cfg.rnti == crnti; });
-
-  const bool has_pusch_grants = existing_pusch != slot_alloc.result.ul.puschs.end();
-
-  // Track A (aggressive k1): DO NOT block UCI allocation when a PUSCH grant already exists.
-  // Rationale: returning {} here can force the scheduler to skip low-k1 candidates, increasing latency.
-  // Keeping UCI allocation allowed lets the scheduler pick smaller k1; later stages may still multiplex UCI on PUSCH.
+  // Track A (aggressive k1):
+  // Do NOT skip UCI allocation just because there is already a PUSCH grant in this UCI slot.
+  //
+  // Previous behavior returned {} when a PUSCH existed, which can force the scheduler to move to a larger k1 candidate
+  // (i.e., later HARQ-ACK timing), increasing latency.
+  //
+  // Leaving UCI allocation enabled lets the scheduler pick smaller k1 values. If the design later decides to multiplex
+  // HARQ-ACK on PUSCH, that is handled elsewhere (e.g., multiplex_uci_on_pusch()).
 
   const bool fallback_mode = fallback_dci_info != nullptr;
 
